@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0B0C">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="MitzyMovie — temukan film dan series favoritmu dalam satu tempat.">
+  <title>MitzyMovie — Discover. Watch. Enjoy.</title>
+  <link rel="icon" type="image/png" href="https://files.catbox.moe/c78d9v.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <style>
+    :root{
+      --bg:#0B0B0C;--surface:#131315;--surface-2:#1B1B1E;--line:#252528;--line-strong:#3A3A3F;
+      --muted:#8C8C93;--soft:#B8B8BF;--fg:#F4F1EA;--gold:#E4B24E;--gold-hi:#EEC677;
+      --gold-ink:#171103;--gold-soft:rgba(228,178,78,.11);--danger:#FF7A6B;
+      --font:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+      --font-display:"Bricolage Grotesque","Schibsted Grotesk",system-ui,sans-serif;
+      --r-sm:8px;--r-md:12px;--r-lg:18px;--ease:cubic-bezier(.2,.7,.2,1);
+      --pad:22px;--header-h:72px;--dock-space:calc(80px + env(safe-area-inset-bottom));
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth;scroll-padding-top:calc(var(--header-h) + 12px);-webkit-text-size-adjust:100%}
+    body{background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(var(--dock-space) + 8px)}
+    body.locked{overflow:hidden}a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
+    h1,h2,h3,h4{font-family:var(--font-display);font-weight:800;line-height:1.1;letter-spacing:-.035em}p{color:var(--soft)}[hidden]{display:none!important}
+    :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+    [data-lucide],.lucide{width:var(--ic,20px);height:var(--ic,20px);stroke-width:1.8;flex:none}
+    .container{width:100%;max-width:1180px;margin-inline:auto;padding-inline:max(var(--pad),env(safe-area-inset-left)) max(var(--pad),env(safe-area-inset-right))}
+    .topbar{height:var(--header-h);position:sticky;top:0;z-index:20;background:rgba(11,11,12,.88);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.07)}
+    .topbar-inner{height:100%;display:flex;align-items:center;gap:34px}
+    .brand{display:inline-flex;align-items:center;gap:9px;font:800 24px/1 var(--font-display);letter-spacing:-1.2px;white-space:nowrap}
+    .brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--gold);color:var(--gold-ink);box-shadow:0 5px 20px #e4b24e25}
+    .brand-name span{color:var(--gold)}
+    .nav{display:flex;align-items:center;gap:25px}
+    .nav a{font-size:13px;font-weight:700;color:var(--muted);transition:color .2s}
+    .nav a:hover,.nav a.active{color:var(--fg)}
+    .nav a.active:after{content:"";display:block;height:2px;background:var(--gold);border-radius:2px;margin-top:7px}
+    .top-actions{margin-left:auto;display:flex;align-items:center;gap:12px}
+    .search-wrap{position:relative}
+    .search-wrap .lucide{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);width:17px}
+    .search{width:230px;height:40px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 12px 0 39px;outline:none;font-size:13px;transition:border .2s,width .2s}
+    .search:focus{border-color:#8b6a31;width:270px}
+    .icon-btn{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);display:grid;place-items:center;color:var(--soft)}
+    .icon-btn:hover{border-color:var(--gold);color:var(--gold)}
+    
+    /* HERO SLIDER */
+    .hero{position:relative;min-height:430px;margin:28px 0 42px;border:1px solid #ffffff12;border-radius:22px;overflow:hidden;background:#181512}
+    .hero-slider{position:absolute;inset:0;z-index:0;background:#0b0b0c}
+    .hero-slide{position:absolute;inset:0;background-size:cover;background-position:center 20%;opacity:0;transition:opacity 1s ease-in-out,transform 5s linear}
+    .hero-slide.active{opacity:1;transform:scale(1.05)}
+    .hero-bg-overlay{position:absolute;inset:0;background:linear-gradient(90deg,#0b0b0c 0%,rgba(11,11,12,.7) 40%,rgba(11,11,12,0) 100%),linear-gradient(0deg,#0b0b0c 0%,transparent 50%);z-index:1}
+
+    .section{margin:0 0 42px}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}
+    .section-kicker{font-size:10px;text-transform:uppercase;letter-spacing:1.7px;color:var(--gold);font-weight:800;margin-bottom:5px}
+    .section-title{font-size:25px}
+    .section-sub{font-size:12px;color:var(--muted);margin-top:5px}
+    .text-link{font-size:12px;font-weight:700;color:var(--gold);display:flex;align-items:center;gap:6px}
+    .filters{display:flex;gap:8px;overflow:auto;padding:2px 2px 12px;scrollbar-width:none}
+    .filters::-webkit-scrollbar{display:none}
+    .filter{white-space:nowrap;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:11px;font-weight:700;color:var(--muted);transition:.2s}
+    .filter:hover,.filter.active{background:var(--gold-soft);border-color:#80622f;color:var(--gold-hi)}
+    .movie-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 16px}
+    .movie-card{min-width:0;cursor:pointer;group:true}
+    .poster{position:relative;aspect-ratio:2/3;background:var(--surface-2);border-radius:12px;overflow:hidden;border:1px solid #ffffff0d}
+    .poster img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s var(--ease),filter .35s}
+    .movie-card:hover .poster img{transform:scale(1.055);filter:brightness(.82)}
+    .poster-overlay{position:absolute;inset:auto 0 0;padding:35px 10px 10px;background:linear-gradient(transparent,#000b);display:flex;justify-content:space-between;align-items:end;opacity:0;transition:opacity .2s}
+    .movie-card:hover .poster-overlay{opacity:1}
+    .quick-play{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#171103}
+    .rating{position:absolute;top:9px;left:9px;display:flex;align-items:center;gap:4px;background:#0b0b0ce8;border:1px solid #ffffff18;border-radius:6px;padding:4px 7px;font-size:10px;font-weight:800}
+    .rating .lucide{width:11px;height:11px;color:var(--gold);fill:var(--gold)}
+    .movie-title{font-size:13px;font-weight:700;margin-top:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px;line-height:1.4}
+    .movie-info{font-size:11px;color:var(--muted);margin-top:3px}
+    .empty{grid-column:1/-1;padding:48px 20px;text-align:center;background:var(--surface);border:1px dashed var(--line-strong);border-radius:14px;color:var(--muted)}
+    .empty .lucide{width:28px;height:28px;margin-bottom:8px;color:var(--gold)}
+    .genre-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .genre-card{position:relative;overflow:hidden;border:1px solid #ffffff12;border-radius:13px;min-height:105px;padding:18px;background:linear-gradient(120deg,#24201a,#131315);text-align:left;transition:transform .2s,border .2s}
+    .genre-card:hover{transform:translateY(-3px);border-color:#8b6a31}
+    .genre-card strong{display:block;font:800 18px var(--font-display)}
+    .genre-card small{color:var(--muted);font-size:11px}
+    .genre-card .lucide{position:absolute;right:16px;bottom:15px;color:var(--gold);width:24px;height:24px}
+    .footer{border-top:1px solid var(--line);margin-top:58px;padding:27px 0 35px;color:var(--muted);font-size:12px}
+    .footer-inner{display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .footer strong{color:var(--fg)}
+    .modal{position:fixed;inset:0;z-index:50;background:#000c;backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal.show{display:flex}
+    .dialog{position:relative;width:min(820px,100%);max-height:90vh;overflow:auto;background:var(--surface);border:1px solid #ffffff20;border-radius:18px;display:grid;grid-template-columns:250px 1fr;box-shadow:0 25px 100px #000a}
+    .detail-poster{width:100%;height:100%;min-height:370px;object-fit:cover;background:var(--surface-2)}
+    .detail-content{padding:30px}
+    .detail-title{font-size:30px;margin:10px 0}
+    .detail-meta{display:flex;flex-wrap:wrap;gap:9px;color:var(--muted);font-size:11px;margin:12px 0 18px}
+    .detail-desc{font-size:13px;line-height:1.8}
+    .close{position:absolute;right:13px;top:13px;width:36px;height:36px;display:grid;place-items:center;border-radius:9px;background:#0009;border:1px solid #ffffff25;z-index:2}
+    .close:hover{color:var(--gold);border-color:var(--gold)}
+    .detail-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+    .player{display:none;margin-top:20px;aspect-ratio:16/9;background:#050505;border:1px solid var(--line);border-radius:12px;overflow:hidden;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted);font-size:12px}
+    .player.show{display:flex}.player video{width:100%;height:100%;object-fit:contain}
+    .player.has-embed{padding:0}.player iframe{width:100%;height:100%;border:0}
+    .load-more{display:flex;justify-content:center;margin-top:26px}
+    .btn:disabled{opacity:.55;cursor:progress}
+    .skeleton .poster{background:linear-gradient(100deg,var(--surface-2) 30%,#26262a 50%,var(--surface-2) 70%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+    .skeleton .sk-line{height:12px;margin-top:10px;width:70%;border-radius:6px;background:var(--surface-2)}
+    @keyframes shimmer{to{background-position:-200% 0}}
+    .empty button{margin-top:14px}
+    .detail-credits{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:16px;font-size:12px}
+    .detail-credits dt{color:var(--muted)}.detail-credits dd{color:var(--soft)}
+    .episodes{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+    .ep-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .ep-head h3{font-size:18px}
+    .ep-head select{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;color:var(--fg)}
+    .ep{display:grid;grid-template-columns:112px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+    .ep:last-child{border-bottom:0}
+    .ep img,.ep-thumb{width:112px;aspect-ratio:16/9;border-radius:8px;object-fit:cover;background:var(--surface-2)}
+    .ep strong{font-size:13px;display:block}.ep small{color:var(--muted);font-size:11px}
+    .ep p{font-size:12px;line-height:1.55;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .toast{position:fixed;left:50%;bottom:calc(var(--dock-space) + 20px);transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:80;background:var(--gold);color:var(--gold-ink);padding:11px 16px;border-radius:9px;font-size:12px;font-weight:800;transition:.25s}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    
+    /* BOTTOM DOCK */
+    .bottom-dock{
+      position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+      z-index:60;width:min(440px,calc(100% - 28px));display:flex;align-items:center;justify-content:space-around;
+      padding:8px 10px;border-radius:20px;
+      background:rgba(19,19,21,.92);
+      border:1px solid var(--line);
+      backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+      box-shadow:0 10px 30px rgba(0,0,0,.5);
+      transition:opacity .25s,transform .25s;
+    }
+    .dock-btn{
+      flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+      padding:8px 0;border-radius:12px;color:var(--muted);
+      font-size:10px;font-weight:700;transition:.2s;
+    }
+    .dock-btn .lucide{width:20px;height:20px;stroke-width:2;transition:transform .2s}
+    .dock-btn:hover{color:var(--soft)}
+    .dock-btn.active{color:var(--gold);background:var(--gold-soft)}
+    .dock-btn.active .lucide{transform:translateY(-1px)}
+    body.locked .bottom-dock{opacity:0;transform:translate(-50%,20px);pointer-events:none}
+
+    @media(max-width:1050px){.movie-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.hero{min-height:390px}.hero-content{padding:60px 42px}}
+    @media(max-width:760px){:root{--pad:16px;--header-h:64px}.topbar-inner{gap:14px}.brand{font-size:21px}.nav{display:none}.search{width:min(42vw,210px)}.search:focus{width:min(48vw,240px)}.hero{min-height:390px;margin:18px 0 34px}.hero-bg{background-position:58% center;background-image:linear-gradient(90deg,#0b0b0c 0%,#0b0b0ce8 35%,#0b0b0c88 100%),linear-gradient(0deg,#0b0b0c 0%,transparent 55%),url("https://image.tmdb.org/t/p/original/8b8R8l88Qje9dn9OE8PY05NrofN.jpg")}.hero-content{padding:48px 25px}.hero h1{font-size:48px}.movie-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:19px 12px}.genre-row{grid-template-columns:repeat(2,1fr)}.section-title{font-size:22px}.poster-overlay{opacity:1}.poster-overlay .quick-play{width:29px;height:29px}.dialog{grid-template-columns:120px 1fr}.detail-poster{min-height:300px}.detail-content{padding:23px 17px}.detail-title{font-size:22px}.ep{grid-template-columns:92px 1fr}.ep img,.ep-thumb{width:92px}.footer-inner{align-items:flex-start;flex-direction:column}}
+    @media(max-width:390px){.brand{font-size:19px}.brand-mark{width:29px;height:29px}.search{width:38vw}.search:focus{width:42vw}.hero h1{font-size:41px}.movie-grid{gap:16px 9px}.movie-title{font-size:12px}}
+  </style>
+</head>
+<body>
+   <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#" aria-label="MitzyMovie Home">
+        <span class="brand-mark"><img src="https://files.catbox.moe/g2turh.png" alt="Logo" style="width: 22px; height: 22px; object-fit: contain;"></span>
+        <span class="brand-name">Mitzy<span>Film</span></span>
+      </a>
+      <nav class="nav" aria-label="Navigasi utama">
+        <a href="#" class="active" data-nav="all">Home</a>
+        <a href="#catalog" data-nav="movie">Movies</a>
+        <a href="#catalog" data-nav="series">Series</a>
+        <a href="#catalog" data-nav="favorites">My List</a>
+      </nav>
+      <div class="top-actions">
+        <label class="search-wrap"><i data-lucide="search"></i><input id="search" class="search" type="search" placeholder="Cari film atau series..." autocomplete="off"></label>
+        <button class="icon-btn" id="mobile-list" aria-label="My List"><i data-lucide="bookmark"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" aria-label="Featured movie">
+      <div class="hero-slider" id="heroSlider">
+        <div class="hero-slide active" style="background-image: url('https://image.tmdb.org/t/p/original/8b8R8l88Qje9dn9OE8PY05NrofN.jpg');"></div>
+      </div>
+      <div class="hero-bg-overlay"></div>
+    </section>
+
+    <section class="section" id="catalog">
+      <div class="section-head">
+        <div><div class="section-kicker">Browse collection</div><h2 class="section-title" id="heading">Popular this week</h2><p class="section-sub" id="subheading">Pilihan tontonan untuk menemani waktumu.</p></div>
+        <a href="#catalog" class="text-link" id="reset">Reset filter <i data-lucide="arrow-up-right"></i></a>
+      </div>
+      <div class="filters" id="filters">
+        <button class="filter active" data-filter="all">All titles</button>
+        <button class="filter" data-filter="movie">Movies</button>
+        <button class="filter" data-filter="series">Series</button>
+        <button class="filter" data-filter="action">Action</button>
+        <button class="filter" data-filter="drama">Drama</button>
+        <button class="filter" data-filter="animation">Animation</button>
+        <button class="filter" data-filter="favorites">My List</button>
+      </div>
+      <div class="movie-grid" id="grid" aria-live="polite"></div>
+      <div class="load-more"><button class="btn btn-ghost" id="more" hidden>Muat lebih banyak</button></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><div class="section-kicker">Find your mood</div><h2 class="section-title">Explore genres</h2><p class="section-sub">Pilih genre sesuai suasana hatimu.</p></div></div>
+      <div class="genre-row">
+        <button class="genre-card" data-genre="action"><strong>Action</strong><small>Adrenaline & adventure</small><i data-lucide="zap"></i></button>
+        <button class="genre-card" data-genre="drama"><strong>Drama</strong><small>Stories that move you</small><i data-lucide="clapperboard"></i></button>
+        <button class="genre-card" data-genre="animation"><strong>Animation</strong><small>Worlds beyond imagination</small><i data-lucide="sparkles"></i></button>
+        <button class="genre-card" data-genre="comedy"><strong>Comedy</strong><small>A little joy goes a long way</small><i data-lucide="laugh"></i></button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="container footer-inner"><div><a class="brand" href="#"><span class="brand-name">Mitzy<span>Film</span></span></a><p style="margin-top:8px">Discover. Watch. Enjoy.</p></div><p>© <span id="year"></span> MitzyMovie. All rights reserved.</p></div></footer>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="dialog">
+      <button class="close" id="close" aria-label="Tutup"><i data-lucide="x"></i></button>
+      <img class="detail-poster" id="detailImg" alt="">
+      <div class="detail-content">
+        <div class="eyebrow" id="detailType">MOVIE</div>
+        <h2 class="detail-title" id="detail-title"></h2>
+        <div class="detail-meta" id="detailMeta"></div>
+        <p class="detail-desc" id="detailDesc"></p>
+        <dl class="detail-credits" id="detailCredits"></dl>
+        <div class="detail-actions"><button class="btn btn-primary" id="watch"><i data-lucide="play"></i> Tonton Sekarang</button><button class="btn btn-ghost" id="favorite"><i data-lucide="bookmark-plus"></i> My List</button></div>
+        <div class="player" id="player"></div>
+        <section class="episodes" id="episodes" hidden>
+          <div class="ep-head"><h3>Episodes</h3><select id="season" aria-label="Pilih season"></select></div>
+          <div id="epList"></div>
+        </section>
+        <p style="font-size:10px;color:var(--muted);margin-top:12px">Data film eksklusif dari MitzyMovie.</p>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <nav class="bottom-dock" id="bottomDock" aria-label="Navigasi bawah">
+    <button class="dock-btn active" data-dock="home"><i data-lucide="home"></i><span>Beranda</span></button>
+    <button class="dock-btn" data-dock="search"><i data-lucide="search"></i><span>Cari</span></button>
+    <button class="dock-btn" data-dock="genre"><i data-lucide="layout-grid"></i><span>Genre</span></button>
+    <button class="dock-btn" data-dock="popular"><i data-lucide="flame"></i><span>Populer</span></button>
+  </nav>
+
+  <script>
+    const API_BASE = "https://mitzyfilm-production.up.railway.app";
+    const FAV_KEY = "mitzyfilm-favorites";
+    const GENRES = {action:"Action", drama:"Drama", animation:"Animation", comedy:"Comedy"};
+    const LABELS = {all:["Popular this week","Pilihan tontonan untuk menemani waktumu."],movie:["Movies","Jelajahi koleksi film."],series:["TV Series","Temukan series untuk ditonton."],favorites:["My List","Koleksi yang kamu simpan."],action:["Action","Cerita penuh aksi dan petualangan."],drama:["Drama","Cerita yang meninggalkan kesan."],animation:["Animation","Dunia penuh imajinasi."],comedy:["Comedy","Pilihan ringan untuk menghiburmu."]};
+
+    const $ = (s) => document.querySelector(s);
+    const grid = $("#grid"), search = $("#search"), modal = $("#modal"), moreBtn = $("#more");
+    const state = {filter:"all", query:"", items:[], skip:0, hasMore:false, loading:false, error:"", token:0};
+    let selected = null, detailToken = 0, seasons = [], searchTimer;
+    let heroInterval = null;
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    
+    const cleanTitle = (t) => {
+      if (!t) return "";
+      return t
+        .replace(/Watch\s+/i, '')
+        .replace(/\s*\{.*\}/g, '')
+        .replace(/\s*\(.*?Hindi.*?\)/gi, '')
+        .replace(/\s*NETFLIX.*$/gi, '')
+        .replace(/\s*Amazon Prime.*$/gi, '')
+        .replace(/\s*Disney\+.*$/gi, '')
+        .replace(/\s*Full Movie.*$/gi, '')
+        .replace(/\s*Free Streaming.*$/gi, '')
+        .replace(/\s*Download.*$/gi, '')
+        .trim();
+    };
+
+    const icon = (name) => `<i data-lucide="${name}"></i>`;
+    const refreshIcons = () => { if (window.lucide) lucide.createIcons(); };
+
+    function getFavorites() {
+      try { const v = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); return Array.isArray(v) ? v.filter((x) => x && typeof x === "object" && x.id) : []; }
+      catch { return []; }
+    }
+    const saveFavorites = (list) => { try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch {} };
+    const isFavorite = (id) => getFavorites().some((m) => m.id === id);
+
+    async function api(path, params = {}) {
+      const url = new URL(API_BASE + path, location.href);
+      for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, v);
+      let res;
+      try { res = await fetch(url); } catch { throw new Error("Tidak bisa terhubung ke server."); }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Terjadi kesalahan (HTTP ${res.status})`);
+      return data;
+    }
+
+    /* --- HERO SLIDER LOGIC --- */
+    async function initHeroSlider() {
+      const container = $("#heroSlider");
+      try {
+        const data = await api("/api/posts", { type: "all", skip: 0 });
+        if (!data.items || !data.items.length) return; // Biarin pake gambar default
+
+        // Ambil max 5 poster pertama
+        const posters = data.items.slice(0, 5).map(m => m.poster).filter(Boolean);
+        if (!posters.length) return;
+
+        container.innerHTML = ""; // Hapus default
+        posters.forEach((url, i) => {
+          const div = document.createElement("div");
+          div.className = `hero-slide ${i === 0 ? 'active' : ''}`;
+          div.style.backgroundImage = `url('${url}')`;
+          container.appendChild(div);
+        });
+
+        // Animasi ganti gambar tiap 5 detik
+        let current = 0;
+        const slides = container.querySelectorAll(".hero-slide");
+        if (heroInterval) clearInterval(heroInterval);
+        
+        heroInterval = setInterval(() => {
+          slides[current].classList.remove("active");
+          current = (current + 1) % slides.length;
+          slides[current].classList.add("active");
+        }, 5000);
+
+      } catch (err) {
+        console.warn("Gagal memuat slider hero:", err.message);
+      }
+    }
+
+    const typeParam = () => (state.filter === "movie" || state.filter === "series" ? state.filter : "all");
+
+    async function load(reset = true) {
+      if (state.filter === "favorites") {
+        state.token++; state.loading = false; state.error = ""; state.hasMore = false;
+        state.items = getFavorites().filter((m) => !state.query || m.title.toLowerCase().includes(state.query.toLowerCase()));
+        return draw();
+      }
+      if (!reset && (state.loading || !state.hasMore)) return;
+      if (reset) { state.token++; Object.assign(state, {items:[], skip:0, hasMore:false, error:""}); }
+      const token = state.token, q = state.query;
+      state.loading = true; draw();
+      try {
+        const data = q.length >= 2
+          ? await api("/api/search", {q, type: typeParam()})
+          : await api("/api/posts", {type: typeParam(), genre: GENRES[state.filter] || "", skip: state.skip});
+        if (token !== state.token) return;
+        const seen = new Set(state.items.map((m) => m.id));
+        state.items.push(...data.items.filter((m) => !seen.has(m.id)));
+        state.skip = data.nextSkip || 0;
+        state.hasMore = !!data.hasMore;
+        
+        // Panggil slider kalau ini load halaman awal (Home)
+        if (reset && state.filter === "all" && !q) initHeroSlider();
+
+      } catch (err) {
+        if (token !== state.token) return;
+        state.error = err.message;
+      } finally {
+        if (token === state.token) { state.loading = false; draw(); }
+      }
+    }
+
+    function card(m) {
+      const titleBersih = cleanTitle(m.title);
+      return `<article class="movie-card" data-id="${esc(m.id)}" data-type="${esc(m.type)}" tabindex="0" role="button" aria-label="Detail ${esc(titleBersih)}">
+        <div class="poster">${m.poster ? `<img loading="lazy" src="${esc(m.poster)}" alt="${esc(titleBersih)}" onerror="this.style.opacity='.12'">` : ""}
+          ${m.rating ? `<span class="rating">${icon("star")} ${esc(m.rating)}</span>` : ""}
+          <div class="poster-overlay"><span class="movie-info">${esc(m.year || "")}</span><span class="quick-play">${icon("play")}</span></div>
+        </div>
+        <h3 class="movie-title">${esc(titleBersih)}</h3><div class="movie-info">${esc(m.year || "—")} · ${m.type === "movie" ? "Movie" : "Series"}</div>
+      </article>`;
+    }
+    const skeleton = () => `<div class="movie-card skeleton" aria-hidden="true"><div class="poster"></div><div class="sk-line"></div></div>`;
+
+    function draw() {
+      const searching = state.query.length >= 2;
+      const [title, sub] = LABELS[state.filter] || ["Catalog", ""];
+      $("#heading").textContent = searching ? "Hasil pencarian" : title;
+      $("#subheading").textContent = searching ? `Kata kunci: “${state.query}”` : sub;
+
+      let list = state.items;
+      if (searching && GENRES[state.filter]) list = list.filter((m) => (m.genres || []).includes(GENRES[state.filter]));
+
+      if (state.error) {
+        grid.innerHTML = `<div class="empty">${icon("wifi-off")}<br>${esc(state.error)}<br><button class="btn btn-ghost" data-retry>Coba lagi</button></div>`;
+      } else if (state.loading && !list.length) {
+        grid.innerHTML = Array.from({length: 12}, skeleton).join("");
+      } else if (!list.length) {
+        grid.innerHTML = `<div class="empty">${icon("film")}<br>Tidak ada judul ditemukan.<br><small>Coba kata kunci atau filter lain.</small></div>`;
+      } else {
+        grid.innerHTML = list.map(card).join("");
+      }
+
+      moreBtn.hidden = !(state.hasMore && !state.error && !searching && list.length);
+      moreBtn.disabled = state.loading;
+      moreBtn.textContent = state.loading ? "Memuat..." : "Muat lebih banyak";
+
+      document.querySelectorAll(".filter").forEach((b) => b.classList.toggle("active", b.dataset.filter === state.filter));
+      document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("active",
+        a.dataset.nav === state.filter || (a.dataset.nav === "all" && !["movie","series","favorites"].includes(state.filter))));
+      refreshIcons();
+    }
+
+    function setFilter(next) {
+      state.filter = next; load(true);
+      $("#catalog").scrollIntoView({behavior:"smooth", block:"start"});
+    }
+
+    $("#filters").addEventListener("click", (e) => { const b = e.target.closest("[data-filter]"); if (b) setFilter(b.dataset.filter); });
+    $(".nav").addEventListener("click", (e) => { const a = e.target.closest("[data-nav]"); if (!a) return; e.preventDefault(); setFilter(a.dataset.nav); });
+    $("#mobile-list").addEventListener("click", () => setFilter("favorites"));
+    document.querySelectorAll(".genre-card").forEach((b) => b.addEventListener("click", () => setFilter(b.dataset.genre)));
+    search.addEventListener("input", (e) => {
+      clearTimeout(searchTimer);
+      const value = e.target.value.trim();
+      searchTimer = setTimeout(() => { if (value === state.query) return; state.query = value; if (value.length === 0 || value.length >= 2) load(true); }, 350);
+    });
+    moreBtn.addEventListener("click", () => load(false));
+    grid.addEventListener("click", (e) => {
+      if (e.target.closest("[data-retry]")) return load(true);
+      const c = e.target.closest("[data-id]"); if (c) openDetail({id: c.dataset.id, type: c.dataset.type});
+    });
+    grid.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const c = e.target.closest("[data-id]"); if (c) { e.preventDefault(); openDetail({id: c.dataset.id, type: c.dataset.type}); }
+    });
+
+    function fillDetail() {
+      const m = selected;
+      $("#detailImg").src = m.poster || ""; $("#detailImg").alt = m.title || "";
+      $("#detail-title").textContent = cleanTitle(m.title) || "";
+      $("#detailType").textContent = m.type === "movie" ? "FEATURED MOVIE" : "FEATURED SERIES";
+      $("#detailMeta").textContent = [m.year, m.runtime, (m.genres || []).slice(0, 3).join(" / "), m.rating ? `★ ${m.rating}` : ""].filter(Boolean).join(" · ");
+      $("#detailDesc").textContent = m.description || "Sinopsis belum tersedia.";
+      const credits = [];
+      if (m.director?.length) credits.push(["Director", m.director.join(", ")]);
+      if (m.cast?.length) credits.push(["Cast", m.cast.slice(0, 6).join(", ")]);
+      $("#detailCredits").innerHTML = credits.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+      updateFavoriteButton();
+    }
+    function updateFavoriteButton() {
+      $("#favorite").innerHTML = selected && isFavorite(selected.id) ? `${icon("bookmark-check")} Saved to My List` : `${icon("bookmark-plus")} Add to My List`;
+      refreshIcons();
+    }
+    function resetPlayer() { const p = $("#player"); p.classList.remove("show", "has-embed"); p.innerHTML = ""; }
+
+    async function openDetail(ref) {
+      const known = state.items.find((m) => m.id === ref.id) || getFavorites().find((m) => m.id === ref.id) || {};
+      selected = {...known, id: ref.id, type: ref.type};
+      seasons = []; resetPlayer(); $("#episodes").hidden = true;
+      fillDetail();
+      modal.classList.add("show"); document.body.classList.add("locked"); refreshIcons();
+
+      const token = ++detailToken;
+      const jobs = [api(`/api/meta/${ref.type}/${ref.id}`).then((info) => {
+        if (token !== detailToken) return;
+        selected = {...selected, ...info}; fillDetail();
+      }).catch((err) => { if (token === detailToken) showToast(err.message); })];
+      if (ref.type === "series") jobs.push(loadEpisodes(ref.id, token));
+      await Promise.all(jobs);
+    }
+
+    async function loadEpisodes(id, token) {
+      try {
+        const data = await api(`/api/episodes/${id}`);
+        if (token !== detailToken || !data.seasons.length) return;
+        seasons = data.seasons;
+        const sel = $("#season");
+        sel.innerHTML = seasons.map((s) => `<option value="${s.season}">${s.season === 0 ? "Specials" : "Season " + s.season}</option>`).join("");
+        const first = seasons.find((s) => s.season > 0) || seasons[0];
+        sel.value = String(first.season);
+        renderSeason(first.season);
+        $("#episodes").hidden = false;
+      } catch { }
+    }
+    function renderSeason(n) {
+      const s = seasons.find((x) => x.season === n); if (!s) return;
+      $("#epList").innerHTML = s.episodes.map((e) => {
+        const date = e.released ? new Date(e.released).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"}) : "";
+        return `<div class="ep">${e.image ? `<img loading="lazy" src="${esc(e.image)}" alt="" onerror="this.style.opacity='.12'">` : `<div class="ep-thumb"></div>`}
+          <div><strong>${esc(e.episode)}. ${esc(e.title)}</strong>${date && date !== "Invalid Date" ? `<small>${date}</small>` : ""}${e.description ? `<p>${esc(e.description)}</p>` : ""}</div></div>`;
+      }).join("");
+    }
+    $("#season").addEventListener("change", (e) => renderSeason(Number(e.target.value)));
+
+    function closeModal() { detailToken++; resetPlayer(); modal.classList.remove("show"); document.body.classList.remove("locked"); }
+    $("#close").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+    $("#favorite").addEventListener("click", () => {
+      if (!selected) return;
+      let fav = getFavorites();
+      if (fav.some((m) => m.id === selected.id)) fav = fav.filter((m) => m.id !== selected.id);
+      else fav.push({id:selected.id, type:selected.type, title:cleanTitle(selected.title), year:selected.year, poster:selected.poster, rating:selected.rating, genres:selected.genres || [], description:selected.description});
+      saveFavorites(fav);
+      updateFavoriteButton();
+      if (state.filter === "favorites") load(true);
+      showToast(isFavorite(selected.id) ? "Ditambahkan ke My List" : "Dihapus dari My List");
+    });
+
+    $("#watch").addEventListener("click", () => {
+      if (!selected || !selected.id) return showToast("Link film tidak ditemukan.");
+      let url = selected.id;
+      if (!url.startsWith("http")) {
+        url = "https://new1.vegamovies.lease" + (url.startsWith("/") ? url : "/" + url);
+      }
+      window.open(url, "_blank");
+    });
+
+    $("#reset").addEventListener("click", (e) => { e.preventDefault(); state.filter = "all"; state.query = ""; search.value = ""; load(true); });
+    function showToast(message) { const t = $("#toast"); t.textContent = message; t.classList.add("show"); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => t.classList.remove("show"), 2600); }
+    
+    /* BOTTOM DOCK LOGIC */
+    const dock = $("#bottomDock");
+    dock.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-dock]");
+      if (!btn) return;
+      const action = btn.dataset.dock;
+
+      document.querySelectorAll(".dock-btn").forEach(b => b.classList.toggle("active", b === btn));
+
+      if (action === "home") {
+        state.filter = "all"; state.query = ""; search.value = "";
+        load(true);
+        window.scrollTo({top:0, behavior:"smooth"});
+      } else if (action === "search") {
+        search.focus();
+        search.scrollIntoView({behavior:"smooth", block:"center"});
+      } else if (action === "genre") {
+        document.querySelector(".genre-row")?.scrollIntoView({behavior:"smooth", block:"start"});
+      } else if (action === "popular") {
+        state.filter = "all"; state.query = ""; search.value = "";
+        load(true);
+        $("#catalog").scrollIntoView({behavior:"smooth", block:"start"});
+      }
+      refreshIcons();
+    });
+
+    $("#year").textContent = new Date().getFullYear();
+    
+    // Mulai Load
+    load(true);
+
+    if (!window.lucide) window.addEventListener("load", refreshIcons);
+  </script>
+</body>
+</html>
