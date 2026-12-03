@@ -93,7 +93,13 @@ app.get("/api/search", async (req, res) => {
 app.get("/api/meta/:type/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const info = await getMeta({ link: id, providerContext });
+    
+    // --- INI BAGIAN YANG DIUPDATE ---
+    // Kalau id-nya belum ada http, kita tempelin base URL situs filmnya
+    const fullLink = id.startsWith("http") ? id : `https://new1.vegamovies.lease${id.startsWith("/") ? id : "/" + id}`;
+    
+    const info = await getMeta({ link: fullLink, providerContext });
+    
     res.json({
       title: info.title,
       poster: info.poster || info.image,
@@ -114,7 +120,10 @@ app.get("/api/meta/:type/:id", async (req, res) => {
 
 app.get("/api/episodes/:id", async (req, res) => {
   try {
-    const info = await getMeta({ link: req.params.id, providerContext });
+    const { id } = req.params;
+    const fullLink = id.startsWith("http") ? id : `https://new1.vegamovies.lease${id.startsWith("/") ? id : "/" + id}`;
+    
+    const info = await getMeta({ link: fullLink, providerContext });
     const epLink = info.linkList?.find((l) => l.episodesLink)?.episodesLink;
     if (!epLink) return res.json({ seasons: [] });
     const eps = await getEpisodes({ url: epLink, providerContext });
